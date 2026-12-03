@@ -29,7 +29,7 @@ import javax.swing.table.DefaultTableModel;
  * @author User
  */
 public class FrMain extends javax.swing.JFrame {
-
+    private static final String FORMATNUMNOM = "%03d";
     private static final int BUFFER_SIZE = 2048;
     private static final int CANTCOLS = 4;
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrMain.class.getName());
@@ -161,8 +161,8 @@ public class FrMain extends javax.swing.JFrame {
         buRenombrar.setName("buRenombrar"); // NOI18N
         buRenombrar.addActionListener(this::buRenombrarActionPerformed);
 
-        buEmpacar.setText("Renombrar y Empacar");
-        buEmpacar.setToolTipText("Hace lo que muestra la tabla y genera CBZ");
+        buEmpacar.setText("Empacar");
+        buEmpacar.setToolTipText("Genera el CBZ, dentro en orden, fuera sin tocar");
         buEmpacar.addActionListener(this::buEmpacarActionPerformed);
 
         buEliminar.setText("X");
@@ -181,7 +181,7 @@ public class FrMain extends javax.swing.JFrame {
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(jLabel1)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(txDir, javax.swing.GroupLayout.DEFAULT_SIZE, 81, Short.MAX_VALUE)
+                        .addComponent(txDir, javax.swing.GroupLayout.DEFAULT_SIZE, 152, Short.MAX_VALUE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(buArchivos)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -237,6 +237,7 @@ public class FrMain extends javax.swing.JFrame {
         jfc.addChoosableFileFilter(filter);
         int r = jfc.showOpenDialog(this);
         if (r == JFileChooser.APPROVE_OPTION) {
+            lbMsg.setText("Cargando...");
             File f = jfc.getSelectedFile();
             String rutaF = f.getAbsolutePath();
             int pos = rutaF.lastIndexOf('.');
@@ -252,6 +253,7 @@ public class FrMain extends javax.swing.JFrame {
                     taProcesar.setText("");
                 } else {
                     taProcesar.setText(tmp.substring(pos));
+                    lbMsg.setText("Cargado.");
                 }
             } catch (IOException e) {
                 System.out.println("Error leyendo el archivo.");
@@ -287,7 +289,7 @@ public class FrMain extends javax.swing.JFrame {
                             if (hExtensiones.contains(ext)) {
                                 String nom = nomF.substring(0, pos);
                                 Formatter fmt = new Formatter();
-                                fmt.format("%03d", cont++);
+                                fmt.format(FORMATNUMNOM, cont++);
                                 Vector<String> tmp = new Vector(3);
                                 tmp.add(fmt.toString());
                                 tmp.add(nom);
@@ -345,7 +347,7 @@ public class FrMain extends javax.swing.JFrame {
             lbMsg.setText("Tabla vacía, no hay datos para renumerar.");
         }
         for (int i = 0; i < nRows; i++) {
-            tRenombrar.setValueAt(String.format("%03d", i + 1), i, 0);
+            tRenombrar.setValueAt(String.format(FORMATNUMNOM, i + 1), i, 0);
         }
     }//GEN-LAST:event_buRenumActionPerformed
 
@@ -355,7 +357,7 @@ public class FrMain extends javax.swing.JFrame {
 
     private void buEmpacarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buEmpacarActionPerformed
         lbMsg.setText("Procesando...");
-        if (renombrar()) {
+        //if (renombrar()) {
             FileOutputStream fOut = null;
             String nomZip = txDir.getText();
             String nomDir = nomZip;
@@ -379,15 +381,17 @@ public class FrMain extends javax.swing.JFrame {
                 boolean ok = true;
                 byte b[] = new byte[BUFFER_SIZE];
                 lbMsg.setText("Comprimiendo...");
-                for (int i = nRows - 1; i >= 0; i--) {
+                for (int i = 0; i < nRows; i++) {
                     String dest = (String) tRenombrar.getValueAt(i, 0);
+                    String orig = (String) tRenombrar.getValueAt(i, 1);
                     String ext = (String) tRenombrar.getValueAt(i, 2);
-                    String nomOrig = dest + "." + ext;
+                    String nomOrig = orig + "." + ext;
+                    String nomDest = dest + "." + ext;
                     rutaOrig = nomDir + nomOrig;
-                    ZipEntry entry = new ZipEntry(nomOrig);
+                    ZipEntry entry = new ZipEntry(nomDest);
                     zOut.putNextEntry(entry);
                     FileInputStream in = new FileInputStream(rutaOrig);
-                    int len = 0;
+                    int len;
                     while ((len = in.read(b)) != -1) {
                         zOut.write(b, 0, len);
                     }
@@ -406,12 +410,14 @@ public class FrMain extends javax.swing.JFrame {
                 lbMsg.setText("Error de Entrada/Salida.");
             } finally {
                 try {
-                    fOut.close();
+                    if (fOut != null) {
+                        fOut.close();
+                    }
                 } catch (IOException ex) {
                     System.getLogger(FrMain.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
                 }
             }
-        }
+        //}
     }//GEN-LAST:event_buEmpacarActionPerformed
 
     private void buCargaINumsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buCargaINumsActionPerformed

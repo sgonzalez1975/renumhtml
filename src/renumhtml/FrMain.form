@@ -30,7 +30,7 @@
                   <Group type="102" attributes="0">
                       <Component id="jLabel1" min="-2" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
-                      <Component id="txDir" pref="81" max="32767" attributes="0"/>
+                      <Component id="txDir" pref="152" max="32767" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="buArchivos" min="-2" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
@@ -222,8 +222,8 @@
     </Component>
     <Component class="javax.swing.JButton" name="buEmpacar">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Renombrar y Empacar"/>
-        <Property name="toolTipText" type="java.lang.String" value="Hace lo que muestra la tabla y genera CBZ"/>
+        <Property name="text" type="java.lang.String" value="Empacar"/>
+        <Property name="toolTipText" type="java.lang.String" value="Genera el CBZ, dentro en orden, fuera sin tocar"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="buEmpacarActionPerformed"/>
