@@ -30,11 +30,13 @@
                   <Group type="102" attributes="0">
                       <Component id="jLabel1" min="-2" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
-                      <Component id="txDir" pref="221" max="32767" attributes="0"/>
+                      <Component id="txDir" pref="81" max="32767" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="buArchivos" min="-2" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
-                      <Component id="buEliminar" min="-2" max="-2" attributes="0"/>
+                      <Component id="buAdivina" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Component id="buCargaINums" min="-2" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="buHTML" min="-2" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
@@ -45,6 +47,8 @@
                       <Component id="buRenombrar" min="-2" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="buEmpacar" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Component id="buEliminar" min="-2" max="-2" attributes="0"/>
                   </Group>
                   <Component id="lbMsg" max="32767" attributes="0"/>
                   <Component id="jSplitPane1" max="32767" attributes="0"/>
@@ -69,6 +73,8 @@
                   <Component id="buEliminar" alignment="3" min="-2" max="-2" attributes="0"/>
                   <Component id="buRenum" alignment="3" min="-2" max="-2" attributes="0"/>
                   <Component id="buEmpacar" alignment="3" min="-2" max="-2" attributes="0"/>
+                  <Component id="buCargaINums" alignment="3" min="-2" max="-2" attributes="0"/>
+                  <Component id="buAdivina" alignment="3" min="-2" max="-2" attributes="0"/>
               </Group>
               <EmptySpace max="-2" attributes="0"/>
               <Component id="lbMsg" min="-2" max="-2" attributes="0"/>
@@ -144,7 +150,7 @@
     </Component>
     <Component class="javax.swing.JTextField" name="txDir">
       <Properties>
-        <Property name="text" type="java.lang.String" value="E:\u005cManga\u005cManga.nuevos\u005cThe Otome Heroines Fight for Survival" containsInvalidXMLChars="true"/>
+        <Property name="text" type="java.lang.String" value="C:\u005cSergio\u005cProy2026\u005cRenumhtml\u005cParaProbar\u005c(73) I Married the Dragon I Killed Chapter 4_files" containsInvalidXMLChars="true"/>
         <Property name="name" type="java.lang.String" value="txDir" noResource="true"/>
       </Properties>
     </Component>
@@ -157,18 +163,27 @@
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="buArchivosActionPerformed"/>
       </Events>
     </Component>
-    <Component class="javax.swing.JButton" name="buEliminar">
+    <Component class="javax.swing.JButton" name="buAdivina">
       <Properties>
-        <Property name="text" type="java.lang.String" value="X"/>
-        <Property name="toolTipText" type="java.lang.String" value="Elimina las filas seleccionadas de la tabla"/>
+        <Property name="text" type="java.lang.String" value="Adivina"/>
+        <Property name="toolTipText" type="java.lang.String" value="Intenta adivinar que archivos son de la historia."/>
       </Properties>
       <Events>
-        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="buEliminarActionPerformed"/>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="buAdivinaActionPerformed"/>
+      </Events>
+    </Component>
+    <Component class="javax.swing.JButton" name="buCargaINums">
+      <Properties>
+        <Property name="text" type="java.lang.String" value="Carga I. Nums"/>
+        <Property name="toolTipText" type="java.lang.String" value="Carga las im&#xe1;genes numeradas similares a la ya cargada."/>
+      </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="buCargaINumsActionPerformed"/>
       </Events>
     </Component>
     <Component class="javax.swing.JButton" name="buHTML">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Cargar HTML"/>
+        <Property name="text" type="java.lang.String" value="Carga HTML"/>
         <Property name="toolTipText" type="java.lang.String" value="Importa el texto de un HTML"/>
         <Property name="name" type="java.lang.String" value="buHTML" noResource="true"/>
       </Properties>
@@ -212,6 +227,15 @@
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="buEmpacarActionPerformed"/>
+      </Events>
+    </Component>
+    <Component class="javax.swing.JButton" name="buEliminar">
+      <Properties>
+        <Property name="text" type="java.lang.String" value="X"/>
+        <Property name="toolTipText" type="java.lang.String" value="Elimina las filas seleccionadas de la tabla"/>
+      </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="buEliminarActionPerformed"/>
       </Events>
     </Component>
     <Component class="javax.swing.JLabel" name="lbMsg">
