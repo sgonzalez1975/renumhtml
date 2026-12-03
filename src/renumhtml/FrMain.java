@@ -29,9 +29,9 @@ import javax.swing.table.DefaultTableModel;
  * @author User
  */
 public class FrMain extends javax.swing.JFrame {
+
     private static final String FORMATNUMNOM = "%03d";
     private static final int BUFFER_SIZE = 2048;
-    private static final int CANTCOLS = 4;
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrMain.class.getName());
     private final String arrTitulos[] = {"Nuevo", "Original", "Extensión", "Tamaño"};
     private final String arrExtensiones[] = {"jpg", "jpeg", "png", "webp", "avif"};
@@ -46,7 +46,7 @@ public class FrMain extends javax.swing.JFrame {
 
         vTitulos.addAll(Arrays.asList(arrTitulos));
         hExtensiones.addAll(Arrays.asList(arrExtensiones));
-        /*
+        
         Path path = Paths.get(".");
         String dirName = path.toAbsolutePath().toString();
         if (dirName.endsWith(".")) {
@@ -290,7 +290,7 @@ public class FrMain extends javax.swing.JFrame {
                                 String nom = nomF.substring(0, pos);
                                 Formatter fmt = new Formatter();
                                 fmt.format(FORMATNUMNOM, cont++);
-                                Vector<String> tmp = new Vector(3);
+                                Vector<String> tmp = new Vector(arrTitulos.length);
                                 tmp.add(fmt.toString());
                                 tmp.add(nom);
                                 tmp.add(ext);
@@ -357,66 +357,66 @@ public class FrMain extends javax.swing.JFrame {
 
     private void buEmpacarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buEmpacarActionPerformed
         lbMsg.setText("Procesando...");
-        //if (renombrar()) {
-            FileOutputStream fOut = null;
-            String nomZip = txDir.getText();
-            String nomDir = nomZip;
-            if (nomZip.endsWith("/") || nomZip.endsWith("\\")) {
-                nomZip = nomZip.substring(0, nomZip.length() - 1);
-            } else {
-                nomDir = nomDir + "\\";
+        //if (renombrar()) { <-- se quitó porque ahora no necesita cambiar de nombre a los archivos
+        FileOutputStream fOut = null;
+        String nomZip = txDir.getText();
+        String nomDir = nomZip;
+        if (nomZip.endsWith("/") || nomZip.endsWith("\\")) {
+            nomZip = nomZip.substring(0, nomZip.length() - 1);
+        } else {
+            nomDir = nomDir + "\\";
+        }
+        if (nomZip.endsWith("_files")) {
+            nomZip = nomZip.substring(0, nomZip.length() - 6);
+        }
+        if (nomZip.startsWith("Manga_ ")) {
+            nomZip = nomZip.substring(7);
+        }
+        //boolean ok = true;
+        nomZip = nomZip + ".cbz";
+        String rutaOrig = null;
+        try {
+            fOut = new FileOutputStream(nomZip);
+            ZipOutputStream zOut = new ZipOutputStream(fOut);
+            int nRows = tRenombrar.getRowCount();
+            byte b[] = new byte[BUFFER_SIZE];
+            lbMsg.setText("Comprimiendo...");
+            for (int i = 0; i < nRows; i++) {
+                String dest = (String) tRenombrar.getValueAt(i, 0);
+                String orig = (String) tRenombrar.getValueAt(i, 1);
+                String ext = (String) tRenombrar.getValueAt(i, 2);
+                String nomOrig = orig + "." + ext;
+                String nomDest = dest + "." + ext;
+                rutaOrig = nomDir + nomOrig;
+                ZipEntry entry = new ZipEntry(nomDest);
+                zOut.putNextEntry(entry);
+                FileInputStream in = new FileInputStream(rutaOrig);
+                int len;
+                while ((len = in.read(b)) != -1) {
+                    zOut.write(b, 0, len);
+                }
+                zOut.closeEntry();
+                if (i % 2 == 0) {
+                    lbMsg.setText("Comprimiendo....");
+                } else {
+                    lbMsg.setText("Comprimiendo..");
+                }
             }
-            if (nomZip.endsWith("_files")) {
-                nomZip = nomZip.substring(0, nomZip.length() - 6);
-            }
-            if (nomZip.startsWith("Manga_ ")) {
-                nomZip = nomZip.substring(7);
-            }
-            nomZip = nomZip + ".cbz";
-            String rutaOrig = null;
+            zOut.close();
+            lbMsg.setText("Archivo creado: " + nomZip);
+        } catch (FileNotFoundException ex) {
+            lbMsg.setText("Archivo no se encuentra: " + rutaOrig);
+        } catch (IOException ex) {
+            lbMsg.setText("Error de Entrada/Salida.");
+        } finally {
             try {
-                fOut = new FileOutputStream(nomZip);
-                ZipOutputStream zOut = new ZipOutputStream(fOut);
-                int nRows = tRenombrar.getRowCount();
-                boolean ok = true;
-                byte b[] = new byte[BUFFER_SIZE];
-                lbMsg.setText("Comprimiendo...");
-                for (int i = 0; i < nRows; i++) {
-                    String dest = (String) tRenombrar.getValueAt(i, 0);
-                    String orig = (String) tRenombrar.getValueAt(i, 1);
-                    String ext = (String) tRenombrar.getValueAt(i, 2);
-                    String nomOrig = orig + "." + ext;
-                    String nomDest = dest + "." + ext;
-                    rutaOrig = nomDir + nomOrig;
-                    ZipEntry entry = new ZipEntry(nomDest);
-                    zOut.putNextEntry(entry);
-                    FileInputStream in = new FileInputStream(rutaOrig);
-                    int len;
-                    while ((len = in.read(b)) != -1) {
-                        zOut.write(b, 0, len);
-                    }
-                    zOut.closeEntry();
-                    if (i % 2 == 0) {
-                        lbMsg.setText("Comprimiendo....");
-                    } else {
-                        lbMsg.setText("Comprimiendo..");
-                    }
+                if (fOut != null) {
+                    fOut.close();
                 }
-                zOut.close();
-                lbMsg.setText("Archivo creado: " + nomZip);
-            } catch (FileNotFoundException ex) {
-                lbMsg.setText("Archivo no se encuentra: " + rutaOrig);
             } catch (IOException ex) {
-                lbMsg.setText("Error de Entrada/Salida.");
-            } finally {
-                try {
-                    if (fOut != null) {
-                        fOut.close();
-                    }
-                } catch (IOException ex) {
-                    System.getLogger(FrMain.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-                }
+                System.getLogger(FrMain.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
             }
+        }
         //}
     }//GEN-LAST:event_buEmpacarActionPerformed
 
@@ -478,7 +478,7 @@ public class FrMain extends javax.swing.JFrame {
             String nomFile = f.getName();
             int pos = nomFile.lastIndexOf('.');
             String nom = nomFile.substring(0, pos);
-            String ext = nomFile.substring(pos + 1);
+            String ext = nomFile.substring(pos + 1).toLowerCase();
             cargaUsandoMuestra(nom, ext);
         } else { //hay más cuyos nombres son números
             OrdenaPares<File> op = new OrdenaPares<>();
@@ -616,7 +616,7 @@ public class FrMain extends javax.swing.JFrame {
         if (matInt.find()) { //hay un segundo numero, puede ser capitulo
             posfijo = posfijo.substring(matInt.end());
         }
-        */
+         */
         String nomDir = txDir.getText();
         File fDir = new File(nomDir);
         File dirs[] = fDir.listFiles();
