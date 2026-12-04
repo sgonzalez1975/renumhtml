@@ -32,6 +32,8 @@ public class FrMain extends javax.swing.JFrame {
 
     private static final String FORMATNUMNOM = "%03d";
     private static final int BUFFER_SIZE = 2048;
+    private static final int MAXNUMIMG = 2000; //limito el tamaño de los numeros de imagen
+    private static final int MAXNUMIMGVOT = 20; //limito el tamaño de los numeros de imagen en la votacion
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrMain.class.getName());
     private final String arrTitulos[] = {"Nuevo", "Original", "Extensión", "Tamaño"};
     private final String arrExtensiones[] = {"jpg", "jpeg", "png", "webp", "avif"};
@@ -46,7 +48,7 @@ public class FrMain extends javax.swing.JFrame {
 
         vTitulos.addAll(Arrays.asList(arrTitulos));
         hExtensiones.addAll(Arrays.asList(arrExtensiones));
-        
+
         Path path = Paths.get(".");
         String dirName = path.toAbsolutePath().toString();
         if (dirName.endsWith(".")) {
@@ -459,16 +461,24 @@ public class FrMain extends javax.swing.JFrame {
             }
             try {
                 Integer puro = Integer.valueOf(numNom);
-                contNums++;
-                numF.add(f);
-                listI.add(puro);
+                if (puro < MAXNUMIMG) {
+                    contNums++;
+                    numF.add(f);
+                    listI.add(puro);
+                }
             } catch (Exception e) {
                 Matcher matInt = patInt.matcher(numNom);
                 if (matInt.find()) {
                     String cadNum = matInt.group();
-                    Integer id = Integer.valueOf(cadNum);
-                    String prefijo = numNom.substring(0, matInt.start());
-                    vot.votar(prefijo, f);
+                    try {
+                        Integer id = Integer.valueOf(cadNum);
+                        if (id < MAXNUMIMGVOT) { //para reducir el efecto de prefijos vacíos
+                            String prefijo = numNom.substring(0, matInt.start()).toLowerCase();
+                            vot.votar(prefijo, f);
+                        }
+                    } catch (Exception e2) {
+                        System.out.println("Número demasiado grande: " + cadNum);
+                    }
                 }
             }
         }
@@ -507,7 +517,7 @@ public class FrMain extends javax.swing.JFrame {
             String cadOrig = (String) tRenombrar.getValueAt(0, 1);
             int numOrig = Integer.parseInt(cadOrig);
             String cadDest = (String) tRenombrar.getValueAt(0, 0);
-            int numDest = Integer.parseInt(cadOrig);
+            int numDest = Integer.parseInt(cadDest);
             hacia_arriba = (numDest > numOrig);
         } catch (Exception e) {
             //no es numero, se renombrará a número, no importa si es hacia arriba o no
@@ -609,7 +619,7 @@ public class FrMain extends javax.swing.JFrame {
         //String cadNum = matInt.group();
         int posIniNum = matInt.start();
         int posFinNum = matInt.end();
-        String prefijo = nomMuestra.substring(0, posIniNum);
+        String prefijo = nomMuestra.substring(0, posIniNum).toLowerCase();
         /*
         String posfijo = nomMuestra.substring(posFinNum);
         matInt = patInt.matcher(posfijo);
@@ -626,7 +636,7 @@ public class FrMain extends javax.swing.JFrame {
             if (!f.isFile()) {
                 continue;
             }
-            String nom = f.getName();
+            String nom = f.getName().toLowerCase();
             if (!nom.startsWith(prefijo)) {
                 continue;
             }
@@ -647,13 +657,19 @@ public class FrMain extends javax.swing.JFrame {
             matInt = patInt.matcher(numNom);
             if (matInt.find()) {
                 String cadNum = matInt.group();
-                Integer id = Integer.valueOf(cadNum);
-                int posDespues = matInt.end();
-                int tam = numNom.length();
-                if (posDespues >= tam || 
-                        (posDespues < tam && numNom.charAt(posDespues) == '_')) {
-                    listI.add(id);
-                    listF.add(f);
+                try {
+                    Integer id = Integer.valueOf(cadNum);
+                    if (id < MAXNUMIMG) {
+                        int posDespues = matInt.end();
+                        int tam = numNom.length();
+                        if (posDespues >= tam
+                                || (posDespues < tam && numNom.charAt(posDespues) == '_')) {
+                            listI.add(id);
+                            listF.add(f);
+                        }
+                    }
+                } catch (Exception e2) {
+                    System.out.println("Número demasiado grande: " + cadNum);
                 }
             }
         }
