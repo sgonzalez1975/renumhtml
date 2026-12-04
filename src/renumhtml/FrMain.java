@@ -649,8 +649,9 @@ public class FrMain extends javax.swing.JFrame {
                 String cadNum = matInt.group();
                 Integer id = Integer.valueOf(cadNum);
                 int posDespues = matInt.end();
-                if (posDespues >= pos || 
-                        (posDespues < pos && cadNum.charAt(posDespues) == '_')) {
+                int tam = numNom.length();
+                if (posDespues >= tam || 
+                        (posDespues < tam && numNom.charAt(posDespues) == '_')) {
                     listI.add(id);
                     listF.add(f);
                 }
