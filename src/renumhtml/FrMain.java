@@ -648,12 +648,15 @@ public class FrMain extends javax.swing.JFrame {
             if (matInt.find()) {
                 String cadNum = matInt.group();
                 Integer id = Integer.valueOf(cadNum);
-                listI.add(id);
-                listF.add(f);
+                int posDespues = matInt.end();
+                if (posDespues == pos || cadNum.charAt(posDespues) == '_') {
+                    listI.add(id);
+                    listF.add(f);
+                }
             }
         }
         OrdenaPares<File> op = new OrdenaPares<>();
-        ArrayList<File> lFOrdenado = op.ordenaPares(listI, listF);
+        ArrayList<File> lFOrdenado = op.ordenaParesNoRepet(listI, listF);
         //File[] arrF = (File[]) lFOrdenado.toArray(new File[0]);
         cargarFiles(lFOrdenado);
     }

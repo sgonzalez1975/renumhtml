@@ -1,1 +1,1 @@
-java -jar Renumhtml.jar
+java -jar "%~d0%~p0Renumhtml.jar"
