@@ -1,6 +1,5 @@
 package renumhtml;
 
-import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -12,9 +11,12 @@ import java.util.Objects;
  * @author User
  */
 public class OrdenaPares<T> {
-    public ArrayList<T> ordenaPares(List<Integer> lId, List<T> lObjLigado) {
+    private ArrayList<Dato> list = null;
+    private boolean ordenados = false;
+    
+    public void ordenaPares(List<Integer> lId, List<T> lObjLigado) {
         int cant = lId.size();        
-        ArrayList<Dato> list = new ArrayList<>(cant);
+        list = new ArrayList<>(cant);
         Iterator<Integer> itId = lId.iterator();
         Iterator<T> itObj = lObjLigado.iterator();
         while (itId.hasNext() && itObj.hasNext()) {
@@ -22,32 +24,45 @@ public class OrdenaPares<T> {
             list.add(dat);
         }
         Collections.sort(list);
+        ordenados = true;
+    }
+    
+    public ArrayList<T> getObjLigados() {
         ArrayList<T> lObj = new ArrayList<>(list.size());
         for(Dato<T> dat: list) {
             lObj.add(dat.d);
         }
         return lObj;
     }
-    
-    public ArrayList<T> ordenaParesNoRepet(List<Integer> lId, List<T> lObjLigado) {
-        int cant = lId.size();        
-        ArrayList<Dato> list = new ArrayList<>(cant);
-        Iterator<Integer> itId = lId.iterator();
-        Iterator<T> itObj = lObjLigado.iterator();
-        while (itId.hasNext() && itObj.hasNext()) {
-            Dato dat = new Dato(itId.next(), itObj.next());
-            list.add(dat);
-        }
-        Collections.sort(list);
-        ArrayList<T> lObj = new ArrayList<>(list.size());
+
+    public void eliminaRepetdos() {
+        ArrayList<Dato> listNueva = new ArrayList<>(list.size());
         Integer prev = null;
         for(Dato<T> dat: list) {
             if (!Objects.equals(prev, dat.v)) {
-                lObj.add(dat.d);
+                listNueva.add(dat);
                 prev = dat.v;
             }
         }
-        return lObj;
+    }
+    
+    public int getCantConsecutivos() {
+        int consec = 1;
+        Integer prev = 0;
+        Iterator<Dato> it = list.iterator();
+        if (it.hasNext()) {
+            prev = it.next().v;
+        }
+        while (it.hasNext()) {
+            Integer sig = it.next().v;
+            if (sig == prev + 1) {
+                consec++;
+                prev = sig;
+            } else if (!Objects.equals(sig, prev)) {
+                break;
+            }
+        }
+        return consec;
     }
     
     public class Dato<T2> implements Comparable<Dato> {

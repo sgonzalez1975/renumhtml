@@ -34,6 +34,7 @@ public class FrMain extends javax.swing.JFrame {
     private static final int BUFFER_SIZE = 2048;
     private static final int MAXNUMIMG = 2000; //limito el tamaño de los numeros de imagen
     private static final int MAXNUMIMGVOT = 20; //limito el tamaño de los numeros de imagen en la votacion
+    private static final int MINCONSEC = 3; //a partir de estos numeros consecutivos descarta otras opciones
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrMain.class.getName());
     private final String arrTitulos[] = {"Nuevo", "Original", "Extensión", "Tamaño"};
     private final String arrExtensiones[] = {"jpg", "jpeg", "png", "webp", "avif"};
@@ -286,10 +287,16 @@ public class FrMain extends javax.swing.JFrame {
                         String nomF = file.getName();
                         //System.out.println(nomF);
                         int pos = nomF.lastIndexOf('.');
-                        if (pos > 0 && file.isFile()) {
-                            String ext = nomF.substring(pos + 1).toLowerCase();
-                            if (hExtensiones.contains(ext)) {
-                                String nom = nomF.substring(0, pos);
+                        if (file.isFile()) {
+                            String ext = null;
+                            String nom = nomF;
+                            if (pos < 0) { //adivinar extensión
+                                ext = "";
+                            } else if (pos > 0 && file.isFile()) {
+                                ext = nomF.substring(pos + 1).toLowerCase();
+                                nom = nomF.substring(0, pos);
+                            }
+                            if (ext.length() == 0 || hExtensiones.contains(ext)) {
                                 Formatter fmt = new Formatter();
                                 fmt.format(FORMATNUMNOM, cont++);
                                 Vector<String> tmp = new Vector(arrTitulos.length);
@@ -358,6 +365,11 @@ public class FrMain extends javax.swing.JFrame {
     }//GEN-LAST:event_buRenombrarActionPerformed
 
     private void buEmpacarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buEmpacarActionPerformed
+        int nRows = tRenombrar.getRowCount();
+        if (nRows <= 0) {
+            lbMsg.setText("No hay archivos seleccionados.");
+            return;
+        }
         lbMsg.setText("Procesando...");
         //if (renombrar()) { <-- se quitó porque ahora no necesita cambiar de nombre a los archivos
         FileOutputStream fOut = null;
@@ -374,13 +386,12 @@ public class FrMain extends javax.swing.JFrame {
         if (nomZip.startsWith("Manga_ ")) {
             nomZip = nomZip.substring(7);
         }
-        //boolean ok = true;
+        
         nomZip = nomZip + ".cbz";
         String rutaOrig = null;
         try {
             fOut = new FileOutputStream(nomZip);
             ZipOutputStream zOut = new ZipOutputStream(fOut);
-            int nRows = tRenombrar.getRowCount();
             byte b[] = new byte[BUFFER_SIZE];
             lbMsg.setText("Comprimiendo...");
             for (int i = 0; i < nRows; i++) {
@@ -390,9 +401,20 @@ public class FrMain extends javax.swing.JFrame {
                 String nomOrig = orig + "." + ext;
                 String nomDest = dest + "." + ext;
                 rutaOrig = nomDir + nomOrig;
+                File fOrig = new File(rutaOrig);
+                FileInputStream in = null;
+                if (!fOrig.exists()) {
+                    nomOrig = orig;
+                    rutaOrig = nomDir + nomOrig;
+                    fOrig = new File(rutaOrig);
+                    if (!fOrig.exists()) {
+                        System.err.println("Error: archivo no encontrado: " + nomOrig);
+                        continue;
+                    }
+                }
+                in = new FileInputStream(fOrig);
                 ZipEntry entry = new ZipEntry(nomDest);
                 zOut.putNextEntry(entry);
-                FileInputStream in = new FileInputStream(rutaOrig);
                 int len;
                 while ((len = in.read(b)) != -1) {
                     zOut.write(b, 0, len);
@@ -403,6 +425,7 @@ public class FrMain extends javax.swing.JFrame {
                 } else {
                     lbMsg.setText("Comprimiendo..");
                 }
+                this.doLayout();
             }
             zOut.close();
             lbMsg.setText("Archivo creado: " + nomZip);
@@ -419,7 +442,7 @@ public class FrMain extends javax.swing.JFrame {
                 System.getLogger(FrMain.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
             }
         }
-        //}
+        
     }//GEN-LAST:event_buEmpacarActionPerformed
 
     private void buCargaINumsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buCargaINumsActionPerformed
@@ -474,6 +497,12 @@ public class FrMain extends javax.swing.JFrame {
                         Integer id = Integer.valueOf(cadNum);
                         if (id < MAXNUMIMGVOT) { //para reducir el efecto de prefijos vacíos
                             String prefijo = numNom.substring(0, matInt.start()).toLowerCase();
+                            pos = matInt.end();
+                            if (pos >= numNom.length()
+                                    || (pos < numNom.length()
+                                    && (numNom.charAt(pos) == '_' || numNom.charAt(pos) == '-'))) {
+                                vot.votar(prefijo + extLocal, f);
+                            }
                             vot.votar(prefijo, f);
                         }
                     } catch (Exception e2) {
@@ -482,8 +511,19 @@ public class FrMain extends javax.swing.JFrame {
                 }
             }
         }
+        OrdenaPares<File> op = new OrdenaPares<>();
+        List<File> lFOrdenado = null;
         int maxVotos = vot.getMaxVotos();
-        if (maxVotos > contNums) { //hay más con el mismo prefijo
+        if (contNums >= 2) { //no tiene caso ordenar a uno
+            op.ordenaPares(listI, numF);
+            op.eliminaRepetdos();
+            int cantConsec = op.getCantConsecutivos();
+            lFOrdenado = op.getObjLigados();
+            if (cantConsec >= MINCONSEC) {
+                maxVotos = 0; //si hay suficientes nombres numéricos se ignoran los que tienen prefijo
+            }
+        }
+        if (maxVotos > contNums && maxVotos > 1) { //hay más con el mismo prefijo
             File f = (File) vot.getTag();
             String nomFile = f.getName();
             int pos = nomFile.lastIndexOf('.');
@@ -491,218 +531,218 @@ public class FrMain extends javax.swing.JFrame {
             String ext = nomFile.substring(pos + 1).toLowerCase();
             cargaUsandoMuestra(nom, ext);
         } else { //hay más cuyos nombres son números
-            OrdenaPares<File> op = new OrdenaPares<>();
-            ArrayList<File> lFOrdenado = op.ordenaPares(listI, numF);
             cargarFiles(lFOrdenado);
         }
     }//GEN-LAST:event_buAdivinaActionPerformed
 
-    private boolean renombrar() {
-        String dir = txDir.getText();
-        if (dir.length() <= 2) {
-            System.err.println("Directorio inválido.");
-            lbMsg.setText("Directorio inválido.");
-            return false;
-        }
-        if (dir.charAt(dir.length() - 2) != '/' && dir.charAt(dir.length() - 2) != '\\') {
-            dir = dir + '\\';
-        }
-        int nRows = tRenombrar.getRowCount();
-        if (nRows == 0) {
-            lbMsg.setText("Tabla vacía, no hay datos para renombrar.");
-            return false;
-        }
-        boolean hacia_arriba = false;
-        try {
-            String cadOrig = (String) tRenombrar.getValueAt(0, 1);
-            int numOrig = Integer.parseInt(cadOrig);
-            String cadDest = (String) tRenombrar.getValueAt(0, 0);
-            int numDest = Integer.parseInt(cadDest);
-            hacia_arriba = (numDest > numOrig);
-        } catch (Exception e) {
-            //no es numero, se renombrará a número, no importa si es hacia arriba o no
-        }
-
-        boolean ok = true;
-        if (hacia_arriba) {
-            for (int i = nRows - 1; i >= 0; i--) {
-                if (!renombraFila(i, dir)) {
-                    ok = false;
-                }
-            }
-        } else {
-            for (int i = 0; i < nRows; i++) {
-                if (!renombraFila(i, dir)) {
-                    ok = false;
-                }
-            }
-        }
-        return ok;
-    }
-
-    private boolean renombraFila(int i, String dir) {
-        String orig = (String) tRenombrar.getValueAt(i, 1);
-        String dest = (String) tRenombrar.getValueAt(i, 0);
-        if (dest.equals(orig)) {
-            return true; //ya está hecho
-        }
-        String ext = (String) tRenombrar.getValueAt(i, 2);
-        String nomDest = dir + dest + "." + ext;
-        String nomOrig = dir + orig + "." + ext;
-        File fOrig = new File(nomOrig);
-        File fDest = new File(nomDest);
-        if (fOrig.exists() && !fDest.exists()) {
-            if (fOrig.renameTo(fDest)) {
-                tRenombrar.setValueAt(dest, i, 1);
-            } else {
-                lbMsg.setText("Error cambiando nombre a: " + orig);
+        private boolean renombrar() {
+            String dir = txDir.getText();
+            if (dir.length() <= 2) {
+                System.err.println("Directorio inválido.");
+                lbMsg.setText("Directorio inválido.");
                 return false;
             }
-        } else {
-            lbMsg.setText("Error: [" + orig + "] no existe o [" + dest + "] ya existe.");
-            return false;
-        }
-        return true;
-    }
-
-    private void cargarFiles(List<File> files) {
-        String datos[][] = new String[files.size()][4];
-        int i = 0;
-        for (File file : files) {
-            String cad = file.getName();
-            int pos = cad.lastIndexOf('.');
-            String ext = cad.substring(pos + 1);
-            String nom = cad.substring(0, pos);
-            Formatter fmt = new Formatter();
-            fmt.format("%03d", (i + 1));
-            datos[i][0] = fmt.toString();
-            datos[i][1] = nom;
-            datos[i][2] = ext;
-            datos[i][3] = String.format("%d K", file.length() / 1000);
-            i++;
-        }
-        DefaultTableModel model = new DefaultTableModel(datos, arrTitulos);
-        tRenombrar.setModel(model);
-    }
-
-    private void cargarFiles(File[] files) {
-        String datos[][] = new String[files.length][4];
-        for (int i = 0; i < files.length; i++) {
-            String cad = files[i].getName();
-            int pos = cad.lastIndexOf('.');
-            String ext, nom;
-            if (pos >= 0) {
-                ext = cad.substring(pos + 1);
-                nom = cad.substring(0, pos);
-            } else {
-                ext = "";
-                nom = cad;
+            if (dir.charAt(dir.length() - 2) != '/' && dir.charAt(dir.length() - 2) != '\\') {
+                dir = dir + '\\';
             }
-            Formatter fmt = new Formatter();
-            fmt.format("%03d", (i + 1));
-            datos[i][0] = fmt.toString();
-            datos[i][1] = nom;
-            datos[i][2] = ext;
-            datos[i][3] = String.format("%d K", files[i].length() / 1000);
-        }
-        DefaultTableModel model = new DefaultTableModel(datos, arrTitulos);
-        tRenombrar.setModel(model);
-    }
+            int nRows = tRenombrar.getRowCount();
+            if (nRows == 0) {
+                lbMsg.setText("Tabla vacía, no hay datos para renombrar.");
+                return false;
+            }
+            boolean hacia_arriba = false;
+            try {
+                String cadOrig = (String) tRenombrar.getValueAt(0, 1);
+                int numOrig = Integer.parseInt(cadOrig);
+                String cadDest = (String) tRenombrar.getValueAt(0, 0);
+                int numDest = Integer.parseInt(cadDest);
+                hacia_arriba = (numDest > numOrig);
+            } catch (Exception e) {
+                //no es numero, se renombrará a número, no importa si es hacia arriba o no
+            }
 
-    private void cargaUsandoMuestra(String nomMuestra, String extMuestra) {
-        Pattern patInt = Pattern.compile("\\d+");
-        Matcher matInt = patInt.matcher(nomMuestra);
-        if (!matInt.find()) {
-            lbMsg.setText("El nombre de la muestra no contiene números.");
-            return;
+            boolean ok = true;
+            if (hacia_arriba) {
+                for (int i = nRows - 1; i >= 0; i--) {
+                    if (!renombraFila(i, dir)) {
+                        ok = false;
+                    }
+                }
+            } else {
+                for (int i = 0; i < nRows; i++) {
+                    if (!renombraFila(i, dir)) {
+                        ok = false;
+                    }
+                }
+            }
+            return ok;
         }
-        //String cadNum = matInt.group();
-        int posIniNum = matInt.start();
-        int posFinNum = matInt.end();
-        String prefijo = nomMuestra.substring(0, posIniNum).toLowerCase();
-        /*
+
+        private boolean renombraFila(int i, String dir) {
+            String orig = (String) tRenombrar.getValueAt(i, 1);
+            String dest = (String) tRenombrar.getValueAt(i, 0);
+            if (dest.equals(orig)) {
+                return true; //ya está hecho
+            }
+            String ext = (String) tRenombrar.getValueAt(i, 2);
+            String nomDest = dir + dest + "." + ext;
+            String nomOrig = dir + orig + "." + ext;
+            File fOrig = new File(nomOrig);
+            File fDest = new File(nomDest);
+            if (fOrig.exists() && !fDest.exists()) {
+                if (fOrig.renameTo(fDest)) {
+                    tRenombrar.setValueAt(dest, i, 1);
+                } else {
+                    lbMsg.setText("Error cambiando nombre a: " + orig);
+                    return false;
+                }
+            } else {
+                lbMsg.setText("Error: [" + orig + "] no existe o [" + dest + "] ya existe.");
+                return false;
+            }
+            return true;
+        }
+
+        private void cargarFiles(List<File> files) {
+            String datos[][] = new String[files.size()][4];
+            int i = 0;
+            for (File file : files) {
+                String cad = file.getName();
+                int pos = cad.lastIndexOf('.');
+                String ext = cad.substring(pos + 1);
+                String nom = cad.substring(0, pos);
+                Formatter fmt = new Formatter();
+                fmt.format("%03d", (i + 1));
+                datos[i][0] = fmt.toString();
+                datos[i][1] = nom;
+                datos[i][2] = ext;
+                datos[i][3] = String.format("%d K", file.length() / 1000);
+                i++;
+            }
+            DefaultTableModel model = new DefaultTableModel(datos, arrTitulos);
+            tRenombrar.setModel(model);
+        }
+
+        private void cargarFiles(File[] files) {
+            String datos[][] = new String[files.length][4];
+            for (int i = 0; i < files.length; i++) {
+                String cad = files[i].getName();
+                int pos = cad.lastIndexOf('.');
+                String ext, nom;
+                if (pos >= 0) {
+                    ext = cad.substring(pos + 1);
+                    nom = cad.substring(0, pos);
+                } else {
+                    ext = "";
+                    nom = cad;
+                }
+                Formatter fmt = new Formatter();
+                fmt.format("%03d", (i + 1));
+                datos[i][0] = fmt.toString();
+                datos[i][1] = nom;
+                datos[i][2] = ext;
+                datos[i][3] = String.format("%d K", files[i].length() / 1000);
+            }
+            DefaultTableModel model = new DefaultTableModel(datos, arrTitulos);
+            tRenombrar.setModel(model);
+        }
+
+        private void cargaUsandoMuestra(String nomMuestra, String extMuestra) {
+            Pattern patInt = Pattern.compile("\\d+");
+            Matcher matInt = patInt.matcher(nomMuestra);
+            if (!matInt.find()) {
+                lbMsg.setText("El nombre de la muestra no contiene números.");
+                return;
+            }
+            //String cadNum = matInt.group();
+            int posIniNum = matInt.start();
+            int posFinNum = matInt.end();
+            String prefijo = nomMuestra.substring(0, posIniNum).toLowerCase();
+            /*
         String posfijo = nomMuestra.substring(posFinNum);
         matInt = patInt.matcher(posfijo);
         if (matInt.find()) { //hay un segundo numero, puede ser capitulo
             posfijo = posfijo.substring(matInt.end());
         }
-         */
-        String nomDir = txDir.getText();
-        File fDir = new File(nomDir);
-        File dirs[] = fDir.listFiles();
-        LinkedList<File> listF = new LinkedList<>();
-        LinkedList<Integer> listI = new LinkedList<>();
-        for (File f : dirs) {
-            if (!f.isFile()) {
-                continue;
-            }
-            String nom = f.getName().toLowerCase();
-            if (!nom.startsWith(prefijo)) {
-                continue;
-            }
-            int pos = nom.lastIndexOf('.');
-            if (pos <= 0) {
-                continue;
-            }
-            String numNom = nom.substring(posIniNum, pos);
-            /*
+             */
+            String nomDir = txDir.getText();
+            File fDir = new File(nomDir);
+            File dirs[] = fDir.listFiles();
+            LinkedList<File> listF = new LinkedList<>();
+            LinkedList<Integer> listI = new LinkedList<>();
+            for (File f : dirs) {
+                if (!f.isFile()) {
+                    continue;
+                }
+                String nom = f.getName().toLowerCase();
+                if (!nom.startsWith(prefijo)) {
+                    continue;
+                }
+                int pos = nom.lastIndexOf('.');
+                if (pos <= 0) {
+                    continue;
+                }
+                String numNom = nom.substring(posIniNum, pos);
+                /*
             if (!numNom.endsWith(posfijo)) {
                 continue;
             }*/
-            String extLocal = nom.substring(pos + 1);
-            //hExtensiones.contains(extLocal); 
-            if (!extLocal.equalsIgnoreCase(extMuestra)) {
-                continue;
-            }
-            matInt = patInt.matcher(numNom);
-            if (matInt.find()) {
-                String cadNum = matInt.group();
-                try {
-                    Integer id = Integer.valueOf(cadNum);
-                    if (id < MAXNUMIMG) {
-                        int posDespues = matInt.end();
-                        int tam = numNom.length();
-                        if (posDespues >= tam
-                                || (posDespues < tam && numNom.charAt(posDespues) == '_')) {
-                            listI.add(id);
-                            listF.add(f);
+                String extLocal = nom.substring(pos + 1);
+                //hExtensiones.contains(extLocal); 
+                if (!extLocal.equalsIgnoreCase(extMuestra)) {
+                    continue;
+                }
+                matInt = patInt.matcher(numNom);
+                if (matInt.find()) {
+                    String cadNum = matInt.group();
+                    try {
+                        Integer id = Integer.valueOf(cadNum);
+                        if (id < MAXNUMIMG) {
+                            int posDespues = matInt.end();
+                            int tam = numNom.length();
+                            if (posDespues >= tam
+                                    || (posDespues < tam
+                                    && (numNom.charAt(posDespues) == '_' || numNom.charAt(posDespues) == '-'))) {
+                                listI.add(id);
+                                listF.add(f);
+                            }
                         }
+                    } catch (Exception e2) {
+                        System.out.println("Número demasiado grande: " + cadNum);
                     }
-                } catch (Exception e2) {
-                    System.out.println("Número demasiado grande: " + cadNum);
                 }
             }
+            OrdenaPares<File> op = new OrdenaPares<>();
+            op.ordenaPares(listI, listF);
+            op.eliminaRepetdos();
+            ArrayList<File> lFOrdenado = op.getObjLigados();
+            cargarFiles(lFOrdenado);
         }
-        OrdenaPares<File> op = new OrdenaPares<>();
-        ArrayList<File> lFOrdenado = op.ordenaParesNoRepet(listI, listF);
-        //File[] arrF = (File[]) lFOrdenado.toArray(new File[0]);
-        cargarFiles(lFOrdenado);
-    }
 
-    /**
-     * @param args the command line arguments
-     */
-    public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+        /**
+         * @param args the command line arguments
          */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
+        public static void main(String args[]) {
+            /* Set the Nimbus look and feel */
+            //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+            /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+             */
+            try {
+                for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                    if ("Nimbus".equals(info.getName())) {
+                        javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                        break;
+                    }
                 }
+            } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
+                logger.log(java.util.logging.Level.SEVERE, null, ex);
             }
-        } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
-            logger.log(java.util.logging.Level.SEVERE, null, ex);
-        }
-        //</editor-fold>
+            //</editor-fold>
 
-        /* Create and display the form */
-        java.awt.EventQueue.invokeLater(() -> new FrMain().setVisible(true));
-    }
+            /* Create and display the form */
+            java.awt.EventQueue.invokeLater(() -> new FrMain().setVisible(true));
+        }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton buAdivina;
