@@ -382,12 +382,19 @@ public class FrMain extends javax.swing.JFrame {
         lbMsg.setText("Procesando...");
         //if (renombrar()) { <-- se quitó porque ahora no necesita cambiar de nombre a los archivos
         FileOutputStream fOut = null;
-        String nomZip = txDir.getText();
-        String nomDir = nomZip;
-        if (nomZip.endsWith("/") || nomZip.endsWith("\\")) {
-            nomZip = nomZip.substring(0, nomZip.length() - 1);
-        } else {
-            nomDir = nomDir + "\\";
+        String nomDir = txDir.getText();
+        File fTmp = new File(nomDir);
+        if (!fTmp.isDirectory()) {
+            lbMsg.setText("El nombre del directorio no es válido.");
+            return;
+        }
+        String nomDirPadre = fTmp.getParentFile().getAbsolutePath();
+        if (!nomDirPadre.endsWith("/") && !nomDirPadre.endsWith("\\")) {
+            nomDirPadre = nomDirPadre + "\\";
+        }
+        String nomZip = fTmp.getName();
+        if (!nomDir.endsWith("/") && !nomDir.endsWith("\\")) {
+            nomDir = nomDir + "\\"; //nomdir termina con \
         }
         if (nomZip.endsWith("_files")) {
             nomZip = nomZip.substring(0, nomZip.length() - 6);
@@ -395,11 +402,10 @@ public class FrMain extends javax.swing.JFrame {
         if (nomZip.startsWith("Manga_ ")) {
             nomZip = nomZip.substring(7);
         }
-
         nomZip = nomZip + ".cbz";
         String rutaOrig = null;
         try {
-            fOut = new FileOutputStream(nomZip);
+            fOut = new FileOutputStream(nomDirPadre + nomZip);
             ZipOutputStream zOut = new ZipOutputStream(fOut);
             byte b[] = new byte[BUFFER_SIZE];
             lbMsg.setText("Comprimiendo...");
