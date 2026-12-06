@@ -35,7 +35,7 @@ public class OrdenaPares<T> {
         return lObj;
     }
 
-    public void eliminaRepetdos() {
+    public void eliminaRepetidos() {
         ArrayList<Dato> listNueva = new ArrayList<>(list.size());
         Integer prev = null;
         for(Dato<T> dat: list) {
@@ -63,6 +63,23 @@ public class OrdenaPares<T> {
             }
         }
         return consec;
+    }
+
+    public void eliminaNoConsecutivos() {
+        ArrayList<Dato> listNueva = new ArrayList<>(list.size());
+        Iterator<Dato> it = list.iterator();
+        Integer prev = null;
+        while (it.hasNext()) {
+            Dato d = it.next();
+            Integer sig = d.v;
+            if (prev == null || sig == prev + 1) {
+                prev = sig;
+                listNueva.add(d);
+            } else if (!Objects.equals(sig, prev)) {
+                break;
+            }
+        }
+        list = listNueva;
     }
     
     public class Dato<T2> implements Comparable<Dato> {

@@ -30,7 +30,7 @@
                   <Group type="102" attributes="0">
                       <Component id="jLabel1" min="-2" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
-                      <Component id="txDir" pref="152" max="32767" attributes="0"/>
+                      <Component id="txDir" pref="143" max="32767" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
                       <Component id="buArchivos" min="-2" max="-2" attributes="0"/>
                       <EmptySpace max="-2" attributes="0"/>
@@ -156,7 +156,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="buArchivos">
       <Properties>
-        <Property name="text" type="java.lang.String" value="."/>
+        <Property name="text" type="java.lang.String" value="..."/>
         <Property name="toolTipText" type="java.lang.String" value="Selecci&#xf3;n manual de im&#xe1;genes"/>
       </Properties>
       <Events>
@@ -183,7 +183,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="buHTML">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Carga HTML"/>
+        <Property name="text" type="java.lang.String" value="Carga HTML..."/>
         <Property name="toolTipText" type="java.lang.String" value="Importa el texto de un HTML"/>
         <Property name="name" type="java.lang.String" value="buHTML" noResource="true"/>
       </Properties>
