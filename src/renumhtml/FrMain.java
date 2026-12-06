@@ -619,7 +619,7 @@ public class FrMain extends javax.swing.JFrame {
             return;
         }
         Vector<Vector> datos = new Vector<>();
-        int j=0;
+        int j=1;
         for (File file : files) {
             String cad = file.getName();
             int pos = cad.lastIndexOf('.');
@@ -652,7 +652,7 @@ public class FrMain extends javax.swing.JFrame {
             return;
         }
         Vector<Vector> datos = new Vector<>();
-        int j=0;
+        int j=1;
         for (int i = 0; i < files.length; i++) {
             String cad = files[i].getName();
             int pos = cad.lastIndexOf('.');
